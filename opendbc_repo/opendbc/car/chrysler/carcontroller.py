@@ -70,8 +70,10 @@ class CarController(CarControllerBase, MadsCarController, CarControllerExt, Inte
         if CS.out.vEgo < (self.CP.minSteerSpeed - 0.5):
           lkas_control_bit = False
 
-      # EPS faults if LKAS re-enables too quickly
-      lkas_control_bit = lkas_control_bit and (self.frame - self.last_lkas_falling_edge > 200)
+      # Drop LKAS control while the EPS reports a fault. The falling edge starts
+      # the existing cooldown before LKAS is allowed to re-enable.
+      lkas_control_bit = lkas_control_bit and (self.frame - self.last_lkas_falling_edge > 200) \
+        and not CS.out.steerFaultTemporary and not CS.out.steerFaultPermanent
 
       if not lkas_control_bit and self.lkas_control_bit_prev:
         self.last_lkas_falling_edge = self.frame
